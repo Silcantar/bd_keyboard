@@ -14,7 +14,7 @@ except ImportError:
 from ocp_gordon.internal.interpolate_curve_network import CompatibilityError
 
 try:
-    from bd_keyboard.src.common import *
+    from bd_keyboard.common import *
 except ImportError:
     from common import *
 

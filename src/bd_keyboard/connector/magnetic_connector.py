@@ -4,7 +4,7 @@ from enum import StrEnum
 from build123d import *
 
 try:
-    from bd_keyboard.src.common import *
+    from bd_keyboard.common import *
 except ImportError:
     from common import *
 

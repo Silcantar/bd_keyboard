@@ -2,10 +2,8 @@ from dataclasses import dataclass
 
 from build123d import *
 
-try:
-    from bd_keyboard.src.common import *
-except ImportError:
-    from common import *
+from bd_keyboard.common import *
+
 
 class ChocV2(Part):
     """Kailh Choc V2 (CPG1353) key switch."""

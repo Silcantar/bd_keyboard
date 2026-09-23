@@ -1,16 +1,11 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum, auto
-from math import (
-    cos, sin, tan,
-    acos, asin, atan,
-    radians, degrees, pi,
-    sqrt,
-    copysign
-    )
+from math import acos, asin, atan, copysign, cos, degrees, pi, radians, sin, sqrt, tan
 
 from build123d import *
 from build123d.topology.utils import tuplify
+
 # from build123d.build_commmon import validate_inputs
 
 # Constants for indexing components of vectors.
