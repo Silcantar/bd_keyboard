@@ -9,16 +9,16 @@ from bd_keyboard.common import *
 class NiceViewParameters:
     color: ColorLike = (0x202020, 1)
     bezel: float = 1.6
-    chip_size: vector[3] = (10, 10, 1)
-    display_area: vector[2] = (10.8, 25.3)
+    chip_size: vector3 = (10, 10, 1)
+    display_area: vector2 = (10.8, 25.3)
     fillet_radius: float = 1
     hole_count: int = 5
     hole_id: float = 1
     hole_od: float = 2
     hole_spacing: float = 2.54
-    pcb_size: vector[3] = (14, 36, 1)
+    pcb_size: vector3 = (14, 36, 1)
     position: float = 3
-    size: vector[3] = (13.8, 29.35, 0.9)
+    size: vector3 = (13.8, 29.35, 0.9)
 
 
 class NiceView(Part):
@@ -35,7 +35,9 @@ class NiceView(Part):
         children: list[Part] = []
         pcb_location = Pos(Z=-p.size[Z])
         pcb = pcb_location * Box(*p.pcb_size, align=BACK_TOP)
-        pcb = fillet(objects=pcb.edges().filter_by(Axis.Z), radius=p.fillet_radius)
+        pcb = fillet(
+            objects=pcb.edges().filter_by(Axis.Z), radius=p.fillet_radius
+        )
         hole_locations = [
             Pos(i * p.hole_spacing, -p.hole_spacing / 2, -p.size[Z])
             for i in range(-(p.hole_count // 2), p.hole_count // 2 + 1)
@@ -54,7 +56,9 @@ class NiceView(Part):
         bezel_location = Pos(Y=-p.position)
         bezel = bezel_location * Box(*p.size, align=BACK_TOP)
         display_location = Pos(Y=-p.position - p.bezel)
-        display = display_location * Box(*p.display_area, p.size[Z], align=BACK_TOP)
+        display = display_location * Box(
+            *p.display_area, p.size[Z], align=BACK_TOP
+        )
         bezel -= display
         bezel.label = "Bezel"
         bezel.color = p.color
