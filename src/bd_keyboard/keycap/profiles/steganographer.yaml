@@ -24,7 +24,7 @@ dimensions: [1, 1]
 # Label of the keycap when viewed in OCP_VSCode.
 label: Keycap
 # Keycap material for informational purposes.
-material: PBT
+material: petg # The closest relative of PBT in bd_materials.
 # X- and Y- dimensions of the base of the keycap.
 spacing: *spacing_choc
 # Type of stem. See stem_types above for options.
@@ -38,8 +38,8 @@ Legend:
   # Engraved legend depth.
   depth: 0.5
   # Legend font.
-  # font: Fira Code
-  font: Everson Mono
+  font: Fira Code
+  # font: Everson Mono
   # Font style.
   font_style: regular
   # Position of legend on keycap.
@@ -49,13 +49,13 @@ Legend:
   # Size of legend (mm).
   size: 5
   # Legend style.
-  style: *doubleshot
+  style: *printed
 # The sides of the keycap that extend down from the top.
 Skirt:
   # Angle of the bottom of the skirt.
   base_angle: 80
   # Radius of the corners at the bottom and top of the keycap.
-  fillet_radii: [1, 2]
+  fillet_radii: [1, 1.9]
   # How far above the bottom of the skirt is relative to the bottom of the stem.
   height: 1
 Top:

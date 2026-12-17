@@ -32,8 +32,9 @@ BIG = 10 * M
 EPS = 1 * MC
 
 # Type alias for vectors (tuples of floats) of various lengths.
-VECTOR_MAX_LENGTH = 6
-vector = [tuple[*[float] * i] for i in range(VECTOR_MAX_LENGTH + 1)]
+type Vector2 = tuple[float, float]
+type Vector3 = tuple[float, float, float]
+type Vector4 = tuple[float, float, float, float]
 
 color = str | int | tuple[int | str, float | int]
 
@@ -151,7 +152,7 @@ class Superellipse(BaseSketchObject):
         self.order = order
         self.point_count = point_count
         self.align = tuplify(align, 2)
-        points: list[vector2] = []
+        points: list[Vector2] = []
         for i in range(point_count):
             t = 2 * pi * i / point_count
             points.append(

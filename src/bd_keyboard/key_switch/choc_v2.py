@@ -45,9 +45,7 @@ class ChocV2(Part):
         RigidJoint(
             label="plate",
             to_part=self,
-            joint_location=Pos(
-                lower.faces().filter_by(-Axis.Z).sort_by(Axis.Z)[-2].center()
-            ),
+            # Joint location is the origin.
         )
         RigidJoint(
             label="keycap",

@@ -1,5 +1,4 @@
 import os.path
-from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import IntFlag, StrEnum, auto
@@ -7,17 +6,15 @@ from math import floor
 from os import PathLike
 
 from build123d import *
-
-try:
-    from dataclass_wizard import YAMLWizard
-except ImportError:
-    from dataclass_wizard.mixins.yaml import YAMLWizard
+from dataclass_wizard.mixins.yaml import YAMLWizard
 from ocp_gordon.internal.interpolate_curve_network import CompatibilityError
+from termcolor import cprint
 
 try:
     from bd_keyboard.common import *
 except ImportError:
     from common import *
+
 
 HOME_ROW = 3
 
@@ -40,7 +37,7 @@ class Legend:
     depth: float
     font: str
     font_style: str
-    position: vector2
+    position: Vector2
     print_thickness: float
     size: float
     style: LegendStyle
@@ -49,52 +46,23 @@ class Legend:
 @dataclass
 class Skirt:
     base_angle: float
-    fillet_radii: vector2
+    fillet_radii: Vector2
     height: float
 
 
 @dataclass
 class Top:
-    angles: vector2
-    angle_increments: vector2
-    center_points: list[vector3]
+    angles: Vector2
+    angle_increments: Vector2
+    center_points: list[Vector3]
     center_point_references: list[float]
     center_tangents: list[float]
-    offsets: vector2
-    offset_increments: vector2
+    offsets: Vector2
+    offset_increments: Vector2
     ridge_angle: float
     ridge_height: float
     ridge_inset: float
     ridge_position_z: float
-
-
-@dataclass
-class KeycapProfile(YAMLWizard):
-    clearance: float
-    color: color
-    dimensions: vector2
-    label: str
-    material: str
-    spacing: vector2
-    stem_type: StemType
-    thickness: float
-    Legend: Legend
-    Skirt: Skirt
-    Top: Top
-
-
-@dataclass
-class KeycapParameters:
-    legend: str
-    position: vector2
-    profile: tuple[int, int]
-    size: vector2 = (1, 1)
-
-
-@dataclass
-class KeycapSet(YAMLWizard):
-    profile_path: str
-    keys: list[KeycapParameters]
 
 
 @dataclass
@@ -103,21 +71,53 @@ class StemMX:
     height: float = 3.6
     radius: float = 2.7
     rib_thickness: float = 1
-    size: vector2 = (4, 1.3)
+    size: Vector2 = (4, 1.3)
 
 
 @dataclass
 class StemChoc:
-    boss_size: vector2 = (10, 5)
+    boss_size: Vector2 = (10, 5)
     chamfer_length: float = 0.2
     height: float = 2
     rib_thickness: float = 1
     spacing: float = 5.7
-    size: vector2 = (1.2, 3)
+    size: Vector2 = (1.2, 3)
+
+
+@dataclass
+class KeycapProfile(YAMLWizard):
+    clearance: float
+    color: color
+    dimensions: Vector2
+    label: str
+    material: str
+    spacing: Vector2
+    stem_type: StemType
+    thickness: float
+    Legend: Legend
+    Skirt: Skirt
+    Top: Top
+    # height: ClassVar[float] = 0
+    # size: ClassVar[Vector3] = (0, 0, 0)
+    # Stem: ClassVar[StemChoc | StemMX]
+
+
+@dataclass
+class KeycapParameters:
+    legend: str
+    position: Vector2
+    profile: tuple[int, int]
+    size: Vector2 = (1, 1)
+
+
+@dataclass
+class KeycapSet(YAMLWizard):
+    profile_path: str
+    keys: list[KeycapParameters]
 
 
 def keycap_set(
-    keys: list[KeycapParameters], profile_path: os.Pathlike = None
+    keys: list[KeycapParameters], profile_path: PathLike | None = None
 ) -> list[Part]:
     if profile_path is None:
         profile_file = os.path.join(
@@ -127,7 +127,10 @@ def keycap_set(
         profile_file = os.path.join(
             os.path.dirname(__file__), "profiles", profile_path
         )
-    profile = KeycapProfile.from_yaml_file(profile_file)
+    profiles = KeycapProfile.from_yaml_file(profile_file)
+    profile: KeycapProfile = (
+        profiles[0] if isinstance(profiles, Sequence) else profiles
+    )
     profile.Stem = (
         StemChoc() if StemType.CHOC in profile.stem_type else StemMX()
     )
@@ -141,12 +144,11 @@ def keycap_set(
             if isinstance(key.legend, str)
             else key.legend
         )
-        print(
-            bcolors.OKBLUE
-            + f"Building keycap "
-            + f"R{2 - floor(key.position[Y])}C{floor(key.position[X]) + 6} — "
-            + f"legend: {print_legend}."
-            + bcolors.ENDC
+        cprint(
+            f"Building keycap "
+            f"R{2 - floor(key.position[Y])}C{floor(key.position[X]) + 6} — "
+            f"legend: {print_legend}.",
+            color="blue",
         )
         p = deepcopy(profile)
         p.Top.angles = (
@@ -178,10 +180,10 @@ def keycap_set(
             Pos(key.position[X] * p.spacing[X], key.position[Y] * p.spacing[Y])
             * Keycap(legend=key.legend, profile=p)
         )
-        keycaps[-1].label = (
-            f"Keycap "
-            + f"R{abs(floor(key.position[Y]))}"
-            + f"C{floor(key.position[X])}"
+        keycaps[
+            -1
+        ].label = (
+            f"Keycap R{abs(floor(key.position[Y]))}C{floor(key.position[X])}"
         )
     return keycaps
 
@@ -191,31 +193,30 @@ class Keycap(Part):
 
     def __init__(
         self,
-        color: color = None,
-        config: os.PathLike = None,
-        label: str = None,
-        legend: str = None,
-        profile: KeycapProfile = None,
+        color: color | None = None,
+        config: PathLike[str] | str = "",
+        label: str = "",
+        legend: str = "",
+        profile: KeycapProfile | None = None,
         **kwargs,
     ):
-        if config is None:
-            config_file = os.path.join(
+        if config == "":
+            config_path = os.path.join(
                 os.path.dirname(__file__), "profiles", "steganographer.yaml"
             )
         else:
-            config_file = config
+            config_path = config
         if profile is None:
-            self.profile = KeycapProfile.from_yaml_file(config_file)
+            profiles = KeycapProfile.from_yaml_file(config_path)
+            self.profile: KeycapProfile = (
+                profiles[0] if isinstance(profiles, Sequence) else profiles
+            )
         else:
             self.profile = profile
         p = self.profile
-        try:
-            p.Stem
-        except AttributeError:
+        if not hasattr(p, "Stem"):
             p.Stem = StemChoc() if StemType.CHOC in p.stem_type else StemMX()
-        try:
-            p.height
-        except AttributeError:
+        if not hasattr(p, "height"):
             p.height = p.Stem.height + p.thickness
         p.size = (
             p.dimensions[X] * p.spacing[X] - p.clearance,
@@ -223,7 +224,7 @@ class Keycap(Part):
             p.height,
         )
         self.legend = legend
-        super().__init__(children=self._build(), **kwargs)
+        super().__init__(color=Color(p.color), children=self._build(), **kwargs)
         self.label = p.label if label is None else label
         self.material = p.material
 
@@ -234,9 +235,9 @@ class Keycap(Part):
             10, 10, 2 * p.Skirt.height, align=BOTTOM
         )
         if StemType.CHOC in p.stem_type:
-            stem = self._stem_choc() & stem_intersector
+            stem = Part(self._stem_choc() & stem_intersector)
         else:
-            stem = self._stem_MX() & stem_intersector
+            stem = Part(self._stem_MX() & stem_intersector)
         children: list[Part] = []
         legend = self._legend()
         if legend.volume > 0:
@@ -257,24 +258,24 @@ class Keycap(Part):
                         .sort_by(Axis.Z)[-1]
                     )
                     legend = thicken(
-                        legend & legend_intersector,
+                        Face(legend & legend_intersector),
                         amount=p.Legend.print_thickness,
                     )
             legend.color = p.Legend.color
             legend.label = "Legend"
-            children.append(legend)
+            children.append(Part(legend))
         else:
             keycap = body_outer - body_inner + stem
         keycap.color = p.color
         keycap.label = "Keycap"
-        children.append(keycap)
+        children.append(Part(children=[keycap]))
         return children
 
     def _body(self, solid: bool = False) -> tuple[Part, Part, Part]:
         PROFILE_COUNT = 5
         p = self.profile
         guide_length = p.size[Y] / 2 - p.spacing[Y] * p.Top.ridge_inset
-        top_guides = [
+        top_guides: list[Edge] = [
             Pos(
                 i * (p.size[X] / 2 - p.spacing[X] * p.Top.ridge_inset),
                 0,
@@ -327,7 +328,11 @@ class Keycap(Part):
             * Pos(Z=-p.height)
             * face
         )
-        top_face_projected = project(objects=top_face, workplane=Plane.XY)
+        top_face_projected = make_face(
+            project_to_plane(
+                objects=top_face.edges(), workplane=Plane.XY
+            ).edges()
+        )
         top_face_projected = fillet(
             objects=top_face_projected.vertices(),
             radius=p.Skirt.fillet_radii[1],
@@ -365,30 +370,34 @@ class Keycap(Part):
                 profiles.append(TangentArc(points, tangent=tangent))
             try:
                 face = Face.make_gordon_surface(profiles, edge_pair)
-            except CompatibilityError:
+            except (CompatibilityError, Exception):
                 face = Face.make_surface(profiles + list(edge_pair))
             if face.normal_at().Z < 0:
                 face = -face
             skirt_faces.append(face)
-        body_shell = Shell(skirt_faces + [base, top_face])
+        body_shell = Shell(skirt_faces + [base, top_face], tolerance=1e-3)
         body_outer = Solid(body_shell)
-        body_mid = scale(
-            body_outer,
-            by=(
-                (p.size[X] - p.thickness) / p.size[X],
-                (p.size[Y] - p.thickness) / p.size[Y],
-                (p.size[Z] - p.thickness / 2) / p.size[Z],
-            ),
-            about=(0, 0, p.Skirt.height),
+        body_mid = Part(
+            scale(
+                body_outer,
+                by=(
+                    (p.size[X] - p.thickness) / p.size[X],
+                    (p.size[Y] - p.thickness) / p.size[Y],
+                    (p.size[Z] - p.thickness / 2) / p.size[Z],
+                ),
+                about=(0, 0, p.Skirt.height),
+            )
         )
-        body_inner = scale(
-            body_outer,
-            by=(
-                (p.size[X] - 2 * p.thickness) / p.size[X],
-                (p.size[Y] - 2 * p.thickness) / p.size[Y],
-                (p.size[Z] - p.thickness) / p.size[Z],
-            ),
-            about=(0, 0, p.Skirt.height),
+        body_inner = Part(
+            scale(
+                body_outer,
+                by=(
+                    (p.size[X] - 2 * p.thickness) / p.size[X],
+                    (p.size[Y] - 2 * p.thickness) / p.size[Y],
+                    (p.size[Z] - p.thickness) / p.size[Z],
+                ),
+                about=(0, 0, p.Skirt.height),
+            )
         )
         return (body_outer, body_mid, body_inner)
 
@@ -420,6 +429,10 @@ class Keycap(Part):
 
     def _stem_choc(self) -> Part:
         p = self.profile
+        if not isinstance(p.Stem, StemChoc):
+            raise TypeError(
+                "The Choc stem function was called for a non-Choc profile."
+            )
         boss_location = Pos(Z=p.Stem.height)
         stem = boss_location * extrude(
             RectangleRounded(
@@ -444,10 +457,14 @@ class Keycap(Part):
                 )
                 for i in range(2)
             ]
-        return stem
+        return Part(stem)
 
     def _stem_MX(self) -> Part:
         p = self.profile
+        if not isinstance(p.Stem, StemMX):
+            raise TypeError(
+                "The MX stem function was called for a non-MX profile."
+            )
         stem = Cylinder(radius=p.Stem.radius, height=BIG, align=BOTTOM)
         if StemType.RIBBED in p.stem_type:
             stem += [
@@ -472,11 +489,12 @@ class Keycap(Part):
             ),
             length=p.Stem.chamfer_width,
         )
-        return stem
+        return Part(stem)
 
 
 if __name__ == "__main__":
     import argparse
+
     from ocp_vscode import show
 
     parser = argparse.ArgumentParser()
@@ -501,6 +519,20 @@ if __name__ == "__main__":
     else:
         keycaps = [Keycap()]
     if args.stl is not None:
+        export_stl(
+            to_export=Part(children=keycaps),
+            file_path=os.path.join(
+                path,
+                "output",
+                "_".join(
+                    [
+                        args.set.replace(".yaml", ""),
+                        # args.stl,
+                    ]
+                )
+                + ".stl",
+            ),
+        )
         for keycap in keycaps:
             print(f"Exporting STL for {keycap.label}.")
             export_stl(
